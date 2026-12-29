@@ -11,7 +11,7 @@ h1,h2,h3{letter-spacing:-.047em;line-height:1.16;font-weight:800}
 h1{font-size:clamp(30px,3vw,40px)}h2{font-size:26px}h3{font-size:17px;letter-spacing:-.03em}
 p{font-size:15px;line-height:1.5;color:var(--muted)}
 header,main{width:min(100%,1080px);margin:auto}
-header,.tools,.between,.row,.rowbody,.demoControls,.legend,.bonus,.fields,.bar,.step{display:flex;align-items:center}
+header,.tools,.between,.row,.rowbody,.demoControls,.legend,.consistency,.fields,.bar,.step{display:flex;align-items:center}
 header,.between,.demoControls{justify-content:space-between}
 header{height:96px;position:relative;margin-bottom:24px;border-bottom:1px solid var(--line)}
 .brand{display:block;font:1000 46px/1 DM;letter-spacing:-.093em;transform:skew(-9deg);padding:0 4px 9px}.brand span{color:var(--accent);margin-left:2px}
@@ -43,7 +43,7 @@ nav button[aria-current=page] svg{color:var(--accent)}
 .score strong{display:block;font:780 13.6cqw/1.1 DM;letter-spacing:-.065em;min-width:12cqw}
 .score div:last-child strong{color:#e3c6ff}
 .score em{font-size:3.8cqw;font-weight:600;font-style:normal;color:#bbb6c1;margin-top:4cqw}
-.score.big strong{font-size:10cqw}.score.big{gap:1.6cqw}
+.score.big strong{font-size:10.8cqw}.score.big,.score.compact{gap:1.6cqw}.score.compact strong{font-size:7cqw}
 .bubble{position:absolute;left:5%;bottom:8%;max-width:46%;background:white;color:#101011;border-radius:4cqw;padding:2.7cqw 3.8cqw;font-size:3.75cqw;font-weight:720;letter-spacing:-.025em;line-height:1.2;text-wrap:balance}
 .bubble:not(.reading):after{content:"";position:absolute;right:-2.4cqw;top:18%;width:4.5cqw;height:4cqw;background:white;clip-path:polygon(0 23%,100% 0,0 100%)}
 .bubble.reading{width:38%;padding:0;background:none;color:white}
@@ -71,9 +71,13 @@ h1{margin:5px 0 0}
 .tick{border:1.6px solid #59555e;border-radius:100%;width:42px;height:42px}
 .tick svg{stroke-width:2.6}
 .done .tick{background:var(--accent);border-color:var(--accent);color:var(--paper)}
-.bonus{gap:8px;padding:5px 4px 10px;font-size:14px;font-weight:650;color:var(--muted)}
-.bonus b{margin-left:auto;color:var(--ink);font-weight:850;white-space:nowrap}
-.bonus svg{stroke:var(--orange);fill:var(--orange);width:18px}.won{color:var(--ink)}
+.consistency{width:100%;justify-content:space-between;min-height:42px;font-size:14px;color:var(--muted)}
+.consistency svg{width:15px;height:15px;vertical-align:-3px}
+.consistency b{color:var(--accent)}
+.match{min-width:0}.match select{width:100%;margin-top:10px}
+.unit{position:absolute;left:5%;top:55%;color:#d8cae7;font-size:3.4cqw;font-weight:650;max-width:43%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score{top:21%}.score.big+.unit,.score.compact+.unit{top:49%}
+.bubble{bottom:6%;font-size:3.6cqw}
 .add,.primary{width:100%;min-height:50px;font-size:15px;border-radius:15px;margin-top:12px}
 .add{border:1.5px dashed #524e58;color:var(--ink)}.primary{background:var(--accent);color:var(--paper)}.primary svg{color:var(--paper)}
 .under{grid-column:1;min-width:0}
@@ -142,7 +146,7 @@ form p{font-size:13px;margin-bottom:2px}
   .copy h3 span{margin-left:2px}.copy small{margin-top:4px}
   .tile{width:43px;height:43px}.tile svg{width:23px;height:23px}
   .tick{width:39px;height:39px}
-  .bonus{font-size:13px;padding:6px 3px}.add{min-height:46px}
+  .consistency{font-size:13px;padding:6px 3px}.add{min-height:46px}
   .demoControls button{font-size:13px}
   .panel{padding:20px}.columns{margin-top:16px}.preview h2,h2{font-size:24px}
   dialog{max-width:540px;margin:auto auto 0;border-radius:26px 26px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom))}
@@ -152,7 +156,7 @@ form p{font-size:13px;margin-bottom:2px}
   body{padding-left:12px;padding-right:12px}
   .copy h3{font-size:15px}.copy small{font-size:11px}.demoControls button{font-size:11px}
   .row{padding:14px 0}.tile{width:37px;height:40px}.tick{height:35px;width:35px}
-  .bubble{font-size:4cqw}.bonus{font-size:12px}
+  .bubble{font-size:4cqw}.consistency{font-size:12px}
 }
 
 .metric{display:block;width:100%;padding:20px 0;border-top:1px solid var(--line)}

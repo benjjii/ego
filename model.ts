@@ -23,7 +23,6 @@ export interface Store {
   readonly demoDay: number
 }
 export interface Clock { readonly day: number; readonly time: string }
-export interface Score { readonly you: number; readonly ego: number; readonly bonus: number }
 export const weekdays: readonly string[] = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
 const milliseconds = 86400000
 export const localClock = (now: Date): Clock => ({
@@ -47,31 +46,41 @@ export const amount = (r: Round,g: Goal,day: number): number => r.logs[key(g,day
 export const egoDone = (g: Goal, day: number, now: Clock): boolean =>
   day<now.day || (day===now.day && g.time<=now.time)
 export const roundStart = (r: Round, day: number): number => r.start + Math.floor((day-r.start)/30)*30
-export const score = (r: Round, now: Clock, day: number): Score => {
-  const goals = lineup(r,day)
-  const completed = goals.filter(g=>amount(r,g,day)>=g.amount).length
-  const bonus = Number(goals.length>0 && completed===goals.length)
-  return {you:completed+bonus,ego:goals.filter(g=>egoDone(g,day,now)).length,bonus}
+export interface Consistency {
+  readonly met: number
+  readonly scheduled: number
 }
-export function standings(r: Round, now: Clock): Score[] {
-  const start = roundStart(r,now.day)
-  return sequence(start,now.day-start+1).reduce<Score[]>((series,d)=>{
-    const current = score(r,now,d)
-    const prev = series.at(-1)!
-    return [...series,{you:prev.you+current.you,ego:prev.ego+current.ego,bonus:prev.bonus+current.bonus}]
-  },[{you:0,ego:0,bonus:0}])
+export interface Totals {
+  readonly you:number
+  readonly ego:number
+  readonly target:number
+  readonly forecast:number|null
+  readonly consistency:Consistency
+  readonly finalConsistency:Consistency
 }
-export interface Totals { readonly you:number; readonly ego:number; readonly target:number; readonly remaining:number }
 export const metrics = (r:Round):Goal[] => [...new Map(r.goals.map(g=>[g.series,g])).values()]
 export function totals(r: Round,g: Goal,now: Clock): Totals {
   const dates = sequence(roundStart(r,now.day),30)
   const days = r.goals.filter(item=>item.series===g.series).flatMap(item=>
     dates.filter(d=>scheduled(item,d)).map(d=>({n:amount(r,item,d),target:item.amount,due:egoDone(item,d,now),day:d})))
+  const completion=(through:number):Consistency=>{
+    const finished=days.filter(d=>d.day<=through)
+    return {met:finished.filter(d=>d.n>=d.target).length,scheduled:finished.length}
+  }
+  const you=days.filter(d=>d.day<=now.day).reduce((sum,d)=>sum+d.n,0)
+  const target=days.reduce((sum,d)=>sum+d.target,0)
+  // Include today in the pace only once the target is met. Never project less than already logged.
+  const settled=days.filter(d=>d.day<now.day || (d.day===now.day && d.n>=d.target))
+  const planned=settled.reduce((sum,d)=>sum+d.target,0)
+  const actual=settled.reduce((sum,d)=>sum+d.n,0)
+  const pace=planned?actual/planned:0
+  const forecast=planned ? Math.round(days.reduce((sum,d)=>{
+    if(d.day<now.day || (d.day===now.day && d.n>=d.target)) return sum+d.n
+    return sum+Math.max(d.day===now.day?d.n:0,pace*d.target)
+  },0)) : null
   return {
-    you:days.filter(d=>d.day<=now.day).reduce((sum,d)=>sum+d.n,0),
-    ego:days.filter(d=>d.due).reduce((sum,d)=>sum+d.target,0),
-    target:days.reduce((sum,d)=>sum+d.target,0),
-    remaining:days.filter(d=>d.day>=now.day).reduce((sum,d)=>sum+Math.max(0,d.target-d.n),0)
+    you, target, forecast, consistency:completion(now.day-1), finalConsistency:completion(now.day),
+    ego:days.filter(d=>d.due).reduce((sum,d)=>sum+d.target,0)
   }
 }
 export const quantity = (n: number,unit: string): string =>

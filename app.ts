@@ -1,14 +1,11 @@
-import { active, amount, clockFor, lineup, localClock, record, sample, score, templates } from './model.ts'
+import { active, amount, clockFor, lineup, localClock, record, sample, templates } from './model.ts'
 import type { Goal, Kind, Round, Store } from './model.ts'
 import { choose, editor, logging, modeSheet, rules, sheet, view } from './views.ts'
 import type { Page } from './views.ts'
 import { replay } from './scene.ts'
 
-const storageKey = 'ego.challenge.v1'
-const read = (): Store => {
-  const raw = localStorage.getItem(storageKey)
-  return raw===null ? sample(localClock(new Date()).day) : JSON.parse(raw) as Store
-}
+import { persist, read, storageKey } from './storage.ts'
+
 function findGoal(goals: readonly Goal[],id: string): Goal {
   const goal = goals.find(g=>g.id===id)
   if(!goal) throw new RangeError('Goal '+id+' is no longer available. Reopen the challenge.')
@@ -33,17 +30,20 @@ function launch(): void {
   const app = document.querySelector<HTMLElement>('#app')!
   const dialog = document.querySelector<HTMLDialogElement>('#sheet')!
   const status = document.querySelector<HTMLElement>('#status')!
-  let state: Store = read()
+  const loaded=read()
+  if(!loaded) return
+  let state: Store=loaded
   let page: Page = 'Today'
   let filter='All'
-  let metric='points'
+  let offset=0
+  let metric=''
   let now = clockFor(state,new Date())
   let draft: Goal | null = null
   let starting = false
   let timeout: number | undefined
   const paint = (): void => {
     now = clockFor(state,new Date())
-    app.innerHTML = view(state,now,page,filter,metric)
+    app.innerHTML = view(state,now,page,filter,metric,offset)
   }
   const close = (): void => {
     dialog.close()
@@ -63,11 +63,11 @@ function launch(): void {
   }
   const save = (next: Store,message:string): void => {
     if(state.mode!==next.mode || state.demoDay!==next.demoDay){
-      metric='points'
+      metric=''
       filter='All'
       window.scrollTo(0,0)
     }
-    localStorage.setItem(storageKey,JSON.stringify(next))
+    persist(next)
     state=next
     close()
     paint()
@@ -84,8 +84,7 @@ function launch(): void {
   const log = (g:Goal,n:number):void => {
     const r = active(state)
     const next = record(r,g,now.day,n)
-    const change = score(next,now,now.day).you-score(r,now,now.day).you
-    const message = change===2?'Perfect day! +2 points':change===1?'+1 point · '+g.name:n===0?'Log removed':'Progress saved'
+    const message = n===0?'Log removed':n>=g.amount?'Target met · '+g.name:'Progress saved'
     saveRound(next,message)
   }
   const requireDraft = ():Goal=>{
@@ -151,7 +150,10 @@ function launch(): void {
       paint()
     }
     if(data.metric) metric=data.metric
-    if(data.page) navigate(data.page as Page)
+    if(data.round || data.page){
+      offset=Number(data.round??0)
+      navigate((data.page as Page|undefined)??page)
+    }
     if(data.action) actions[data.action]!()
     if(data.log || data.check){
       const g = findGoal(lineup(r,now.day),(data.log||data.check)!)
@@ -201,11 +203,7 @@ function launch(): void {
     saveRound({...r,goals:[...updatedGoals(r.goals,g,now.day),next]},g.id?'Changes start tomorrow':'Goal added')
   })
   window.addEventListener('storage',event=>{
-    if(event.key===storageKey){
-      state=read()
-      close()
-      paint()
-    }
+    if(event.key===storageKey || event.key===null) location.reload()
   })
   document.addEventListener('visibilitychange',refresh)
   window.setInterval(refresh,10000)
@@ -214,6 +212,11 @@ function launch(): void {
 }
 window.addEventListener('error',event=>{
   const status = document.querySelector<HTMLElement>('#status')!
-  status.textContent=event.message
+  const dialog=document.querySelector('dialog[open]')
+  if(dialog){
+    const error=dialog.querySelector('[role=alert]') ?? dialog.appendChild(document.createElement('p'))
+    error.setAttribute('role','alert')
+    error.textContent=event.message
+  } else status.textContent=event.message
 })
 launch()
